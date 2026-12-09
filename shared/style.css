@@ -66,20 +66,23 @@ tbody tr:last-child td { border-bottom:none; }
 label { display:block; font-size:14px; font-weight:500; color:var(--muted); margin-bottom:6px; }
 .hint { display:block; font-size:13px; color:var(--muted); margin-top:6px; line-height:1.35; }
 input, select, textarea, button { font:inherit; color:var(--fg); max-width:100%; }
-input:not([type=checkbox]):not([type=radio]):not([type=file]), select {
+input:where(:not([type=checkbox], [type=radio], [type=file])), select {
   width:100%; min-height:48px; padding:0 12px; border:none; border-radius:10px; background:var(--field);
   font-size:17px; font-weight:600; }
 input[type=checkbox], input[type=radio] { width:20px; height:20px; margin:0; accent-color:var(--accent); }
 input[type=file] { width:100%; min-height:44px; font-size:14px; }
 input[type=file]::file-selector-button { font:inherit; font-weight:600; color:var(--fg); background:var(--field); border:none;
   border-radius:999px; min-height:44px; padding:0 16px; margin-right:12px; cursor:pointer; }
+/* No spinner arrows: they crowd short number fields */
+input[type=number] { -moz-appearance:textfield; appearance:textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
 input::placeholder { color:var(--muted); opacity:0.8; font-weight:400; }
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible {
   outline:2px solid var(--accent); outline-offset:1px; }
 .fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; align-items:start; }
 /* An input with its unit joined on the right: <div class="ig"><input><span>W</span></div> */
 .ig { display:flex; }
-.ig > input:not([type=checkbox]) { flex:1 1 auto; min-width:0; border-radius:10px 0 0 10px; }
+.ig > input { flex:1 1 auto; min-width:0; border-radius:10px 0 0 10px; }
 .ig > span, .ig > select { flex:0 0 auto; width:auto; border:none; border-radius:0 10px 10px 0; background:var(--field);
   color:var(--muted); font-size:14px; font-weight:500; }
 .ig > span { display:flex; align-items:center; padding:0 12px 0 4px; }
