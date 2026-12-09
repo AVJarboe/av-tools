@@ -88,12 +88,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .ig > span { display:flex; align-items:center; padding:0 12px 0 4px; }
 .ig > select { color:var(--fg); padding:0 8px; }
 button { cursor:pointer; border:none; border-radius:999px; min-height:44px; padding:0 16px; font-size:14px; font-weight:600;
-  background:var(--field); }
-button.primary { background:var(--band); color:var(--band-fg); }
-button.ghost { width:44px; height:44px; min-width:44px; padding:0; background:transparent; color:var(--muted); font-size:18px; line-height:1; }
+  background:var(--surface); }
+.card button { background:var(--field); }
+button.primary, .card button.primary { background:var(--band); color:var(--band-fg); }
+button.ghost, .card button.ghost { width:44px; height:44px; min-width:44px; padding:0; background:transparent; color:var(--muted); font-size:18px; line-height:1; }
 button.ghost:hover { background:var(--bg); color:var(--bad); }
 @media (prefers-color-scheme: light) {
-  button.primary:hover { background:var(--accent); }
+  button.primary:hover, .card button.primary:hover { background:var(--accent); }
   button:not(.primary):not(.ghost):hover { background:var(--line); }
 }
 @media (prefers-color-scheme: dark) { button:not(.primary):not(.ghost):hover { background:var(--line); } }
