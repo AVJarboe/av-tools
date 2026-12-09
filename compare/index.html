@@ -20,15 +20,15 @@
 <link rel="stylesheet" href="compare.css">
 </head>
 <body>
-<p class="no-print small"><a href="../index.html">&larr; All tools</a></p>
+<nav class="crumbs no-print" aria-label="Breadcrumb"><a href="../index.html">&larr; AV Tools<span class="dot">.</span></a></nav>
 <h1>Equipment list compare</h1>
-<p class="no-print">Paste two revisions of an equipment list and get a plain log of what was added, removed
+<p class="lede no-print">Paste two revisions of an equipment list and get a plain log of what was added, removed
 or changed. Lines for the same item are added up first, and the result is grouped by location and system.
 Everything happens in this page: nothing is saved, uploaded or sent anywhere. Works offline.</p>
 <p class="print-only" id="printTitle"></p>
 
 <div class="no-print">
-<h2>1. The two lists</h2>
+<h2><span class="step">1</span>The two lists</h2>
 <p class="small muted">For each revision, do one of these. <strong>Paste:</strong> in Excel, Google Sheets,
 Numbers, or a table in Word or on a web page, select the cells including the row of column headings, copy, and
 paste into the box. <strong>Load a file:</strong> an Excel workbook (.xlsx) or a .csv, .tsv or .txt export;
@@ -88,7 +88,7 @@ table out of it and paste, or ask for the spreadsheet.</p>
   <button type="button" id="clearBtn">Clear both</button>
 </div>
 
-<h2>2. Check what was read</h2>
+<h2><span class="step">2</span>Check what was read</h2>
 <p class="small muted">The columns are guessed from the heading names. Correct any that are wrong. Only one of
 model number, part number or description is needed. A line with no quantity counts as 1.</p>
 <div class="pair">
@@ -96,7 +96,7 @@ model number, part number or description is needed. A line with no quantity coun
   <div class="card read" id="readB"></div>
 </div>
 <div class="card" id="renames" hidden></div>
-<div class="option">
+<div class="card option">
   <label for="levels">Heading rows (a row with text in only one cell)</label>
   <select id="levels">
     <option value="auto" selected>Work it out: a heading right after a heading is location, then system</option>
