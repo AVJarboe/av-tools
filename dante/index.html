@@ -20,13 +20,12 @@
 <link rel="stylesheet" href="dante.css">
 </head>
 <body>
-<nav class="crumbs no-print" aria-label="Breadcrumb"><a href="../index.html">AV Tools</a><span>/</span><span>Dante flow planner</span></nav>
+<nav class="crumbs no-print" aria-label="Breadcrumb"><a href="../index.html">&larr; AV Tools<span class="dot">.</span></a></nav>
 <h1>Dante<sup>&reg;</sup> flow &amp; bandwidth planner</h1>
 <p class="lede no-print">List the devices and who sends audio to whom. The planner counts the flows each device
 needs, estimates the load on every link and writes a one-page brief for the IT team.</p>
 <p class="print-only brief-keep" id="printTitle"></p>
 
-<div class="layout">
 <form id="form" class="no-print" autocomplete="off" onsubmit="return false">
   <div class="card">
     <h2><span class="step">1</span>Network</h2>
@@ -63,7 +62,7 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
     <div class="row-head dev-cols" aria-hidden="true"><span>Name</span><span>Type</span><span>Qty</span><span>Switch</span><span title="Channels this device sends as multicast">Multicast ch</span><span></span></div>
     <div id="devices"></div>
     <div class="row-foot">
-      <button type="button" id="addDevice">+ Add device</button>
+      <button type="button" class="primary" id="addDevice">+ Add device</button>
       <span class="total" id="devTotal"></span>
     </div>
     <p class="small muted" style="margin:12px 0 0"><strong>Multicast ch</strong>: how many of this device's channels it
@@ -77,7 +76,7 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
     <div class="row-head route-cols" aria-hidden="true"><span>From</span><span>To</span><span>Channels</span><span>Sent as</span><span class="r">Flows</span><span></span></div>
     <div id="routes"></div>
     <div class="row-foot">
-      <button type="button" id="addRoute">+ Add route</button>
+      <button type="button" class="primary" id="addRoute">+ Add route</button>
       <span class="total" id="routeTotal"></span>
     </div>
     <p class="small muted" style="margin:12px 0 0">A route means <strong>every</strong> unit on the From line sends that
@@ -86,8 +85,8 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
   </div>
 </form>
 
-<aside class="summary" id="results" aria-live="polite">
-  <h2 class="results-h no-print">Results</h2>
+<section class="card" id="results" aria-live="polite">
+  <h2 class="no-print">Details</h2>
   <div class="card tile" id="flowTile">
     <div class="tile-head"><span class="k">Flow limits</span><span id="flowBadge" class="badge"></span></div>
     <div class="big" id="flowBig"></div>
@@ -102,7 +101,7 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
     <div class="bar-cap"><span id="linkCapL"></span><span id="linkCapR"></span></div>
     <p id="linkMsg"></p>
   </div>
-  <div class="card facts-card">
+  <div class="facts-wrap">
     <dl class="facts" id="facts"></dl>
     <div class="actions no-print">
       <button type="button" class="primary" id="printBrief">Print IT brief</button>
@@ -110,8 +109,7 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
       <button type="button" id="resetBtn">Reset to example</button>
     </div>
   </div>
-</aside>
-</div>
+</section>
 
 <div id="issuesWrap" hidden>
   <h2>Things to fix or check</h2>
@@ -142,8 +140,10 @@ needs, estimates the load on every link and writes a one-page brief for the IT t
   </div>
 </div>
 
-<h2>How each figure is worked out</h2>
-<div class="card"><div id="worked"></div></div>
+<details class="card" id="workedBox">
+  <summary>How each figure is worked out</summary>
+  <div id="worked"></div>
+</details>
 
 <div class="brief-head brief-keep">
   <h2>Brief for the IT team</h2>
@@ -167,6 +167,11 @@ Vendors revise them: open the document and check before you rely on a number.</p
 endorsed by Audinate. Product names are used only to describe what the figures apply to.</p>
 <p class="small muted no-print">Want to check the maths? <a href="selftest.html">Run the self-check</a> against
 hand-worked examples.</p>
+
+<div class="verdict-bar no-print" id="glance"><div class="in">
+  <a href="#results" id="glanceFlow"><span class="lbl">Flow limits</span><b></b><span class="v"></span></a>
+  <a href="#results" id="glanceLink"><span class="lbl">Busiest link</span><b></b><span class="v"></span></a>
+</div></div>
 
 <script src="data.js"></script>
 <script src="calc.js"></script>

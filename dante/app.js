@@ -197,6 +197,11 @@
   // ----- drawing helpers -----
   function badge(id, cls, text) { var b = $(id); b.className = "badge " + cls; b.textContent = text; b.hidden = !text; }
   function big(id, value, unit) { var b = $(id); b.textContent = value + " "; b.appendChild(el("small", { text: unit })); }
+  // Pinned bar at the bottom: a figure and a short verdict line, coloured by state.
+  function glance(id, cls, figure, verdict) {
+    $(id).className = cls; $(id).querySelector("b").textContent = figure; $(id).querySelector(".v").textContent = verdict;
+  }
+  function fitBar() { document.body.style.setProperty("--bar-h", ($("glance").offsetHeight + 16) + "px"); }
   function cell(head, text, cls) { return el("td", { "data-h": head, class: cls || "num", text: text }); }
   function useCell(head, used, limit) {
     var td = el("td", { "data-h": head, class: "num" + (limit && used > limit ? " over" : "") });
@@ -277,10 +282,12 @@
       big("flowBig", "—", "flows"); badge("flowBadge", "", ""); $("flowTile").className = "card tile";
       $("flowFill").style.width = "0"; $("flowCapL").textContent = ""; $("flowCapR").textContent = "";
       $("flowMsg").textContent = "Add a device to start.";
+      glance("glanceFlow", "", "—", "Add a device");
     } else if (!top) {
       big("flowBig", f(t.flows, 0), "flows"); badge("flowBadge", "info", "Not checked"); $("flowTile").className = "card tile";
       $("flowFill").style.width = "0"; $("flowCapL").textContent = ""; $("flowCapR").textContent = "";
       $("flowMsg").textContent = "No device here has a flow limit entered, so nothing was checked.";
+      glance("glanceFlow", "", f(t.flows, 0) + " flows", "No flow limits entered");
     } else {
       var fs = over.length ? "bad" : "ok";
       big("flowBig", f(top.used, 0), "of " + f(top.limit, 0) + " " + top.dir);
@@ -292,6 +299,9 @@
         ? over.map(function (d) { return d.name; }).join(", ") + (over.length === 1 ? " needs" : " need") +
           " more flows than the hardware has. Move some routes to multicast, or split the load across devices."
         : top.d.name + " is the closest to its limit. " + f(t.flows, 0) + " flows in the whole system.";
+      glance("glanceFlow", fs, f(top.used, 0) + " of " + f(top.limit, 0), over.length
+        ? "✕ " + f(over.length, 0) + (over.length === 1 ? " device" : " devices") + " over the limit"
+        : "✓ Within limits, " + f(t.flows, 0) + " flows in all");
     }
 
     // ----- Link tile: the fullest cable, device link or uplink -----
@@ -301,6 +311,7 @@
     if (!busiest) {
       big("linkBig", "—", "%"); badge("linkBadge", "", ""); $("linkTile").className = "card tile";
       $("linkFill").style.width = "0"; $("linkCapL").textContent = ""; $("linkCapR").textContent = ""; $("linkMsg").textContent = "";
+      glance("glanceLink", "", "— %", "Add a device");
     } else {
       var ls = busiest.p > r.failPct ? "bad" : busiest.p > r.warnPct ? "warn" : "ok";
       big("linkBig", f(busiest.p, busiest.p < 10 ? 1 : 0), "% full");
@@ -311,6 +322,8 @@
       $("linkMsg").textContent = ls === "ok"
         ? "Audio is an estimated " + mbps(busiest.mb) + " on the fullest cable. Other traffic on the same network is not counted."
         : "Over the " + (ls === "bad" ? r.failPct : r.warnPct) + " % planning mark. Use a faster link, move devices, or cut the channel count.";
+      glance("glanceLink", ls, f(busiest.p, busiest.p < 10 ? 1 : 0) + " % full",
+        (ls === "ok" ? "✓ Room to spare, " : ls === "warn" ? "⚠ Getting full, " : "✕ Too full, ") + busiest.name);
     }
 
     // ----- Key facts -----
@@ -384,6 +397,7 @@
     var project = $("project").value.trim();
     $("printTitle").textContent = (project ? project + " · " : "") + "Dante network plan · " + new Date().toISOString().slice(0, 10);
     save(devices, routes);
+    fitBar();
   }
 
   // ----- the one-page brief for IT -----
@@ -465,7 +479,11 @@
     document.body.classList.toggle("brief-only", briefOnly);
     window.print();
   }
-  window.addEventListener("afterprint", function () { document.body.classList.remove("brief-only"); });
+  // The worked figures are folded away on screen but always print in full.
+  var wasOpen = false;
+  window.addEventListener("beforeprint", function () { wasOpen = $("workedBox").open; $("workedBox").open = true; });
+  window.addEventListener("afterprint", function () { document.body.classList.remove("brief-only"); $("workedBox").open = wasOpen; });
+  window.addEventListener("resize", fitBar);
 
   fillStatic();
   if (!load()) { apply(JSON.parse(JSON.stringify(DATA.EXAMPLE))); }
