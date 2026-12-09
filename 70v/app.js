@@ -38,12 +38,16 @@
     var watts = el("input", { type: "number", id: "gw" + n, min: "0", step: "any", inputmode: "decimal", list: "taps" });
     name.value = g.name || ""; qty.value = g.qty; watts.value = g.watts;
     var remove = el("button", { type: "button", class: "ghost", title: "Remove this group", "aria-label": "Remove this group", text: "×" });
+    // The name takes the first line on a phone; quantity × tap, subtotal and remove stay together.
     var row = el("div", { class: "group-row" }, [
       el("div", { class: "g-name" }, [el("label", { for: "gname" + n, text: "Speaker group" }), name]),
-      el("div", {}, [el("label", { for: "gqty" + n, text: "Quantity" }), qty]),
-      el("div", {}, [el("label", { for: "gw" + n, text: "Tap each" }), el("div", { class: "ig" }, [watts, el("span", { text: "W" })])]),
-      el("div", { class: "sub" }),
-      remove
+      el("div", { class: "g-nums" }, [
+        el("div", { class: "g-qty" }, [el("label", { for: "gqty" + n, text: "Quantity" }), qty]),
+        el("span", { class: "times", "aria-hidden": "true", text: "×" }),
+        el("div", { class: "g-tap" }, [el("label", { for: "gw" + n, text: "Tap watts each" }), watts]),
+        el("div", { class: "sub" }),
+        remove
+      ])
     ]);
     remove.addEventListener("click", function () { row.remove(); update(); });
     $("groups").appendChild(row);
@@ -84,10 +88,12 @@
     var b = $(id); b.textContent = value + " ";
     b.appendChild(el("small", { text: unit }));
   }
-  function state(tileId, glanceId, cls, glanceText) {
+  // Tile colour, plus the pinned bar: a figure and a short verdict line.
+  function state(tileId, glanceId, cls, figure, verdict) {
     $(tileId).className = "card tile " + cls;
     $(glanceId).className = cls;
-    $(glanceId).querySelector("b").textContent = glanceText;
+    $(glanceId).querySelector("b").textContent = figure;
+    $(glanceId).querySelector(".v").textContent = verdict;
   }
 
   // ----- remember what was typed (this browser only) -----
@@ -150,15 +156,18 @@
     big("ampBig", hasLoad ? f(r.minAmpWatts, 1) : "—", "W");
     $("ampBarWrap").hidden = !(hasLoad && r.ampChecked);
     if (!hasLoad) {
-      badge("ampBadge", "", ""); state("ampTile", "glanceAmp", "", "Add speakers");
+      badge("ampBadge", "", ""); state("ampTile", "glanceAmp", "", "— W", "Add speakers");
       $("ampMsg").textContent = "Add at least one speaker group with a quantity and a tap wattage.";
     } else if (!r.ampChecked) {
-      badge("ampBadge", "info", "Not checked"); state("ampTile", "glanceAmp", "", f(r.minAmpWatts, 1) + " W min");
+      badge("ampBadge", "info", "Not checked");
+      state("ampTile", "glanceAmp", "", f(r.minAmpWatts, 1) + " W", "Type an amplifier power");
       $("ampMsg").textContent = "Type an amplifier power to get a pass or fail.";
     } else {
       var cls = r.ampPass ? "ok" : "bad";
       badge("ampBadge", cls, r.ampPass ? "✓ Pass" : "✗ Fail");
-      state("ampTile", "glanceAmp", cls, (r.ampPass ? "✓ " : "✗ ") + f(r.minAmpWatts, 1) + " W min");
+      state("ampTile", "glanceAmp", cls, f(r.minAmpWatts, 1) + " W", r.ampPass
+        ? "✓ " + f(inp.ampWatts) + " W amp, " + f(r.ampSpareWatts, 0) + " W spare"
+        : "✕ " + f(inp.ampWatts) + " W amp is " + f(-r.ampSpareWatts, 0) + " W short");
       $("ampFill").className = "fill " + (r.ampPass ? "" : "bad");
       $("ampFill").style.width = pct(r.ampLoadPct);
       $("ampMark").style.left = pct(r.minAmpWatts / inp.ampWatts * 100);
@@ -180,14 +189,18 @@
     $("lossCapM").textContent = "target " + f(inp.targetLossDb) + " dB";
     $("lossCapR").textContent = f(2 * inp.targetLossDb) + " dB";
     if (!hasLoad) {
-      badge("cableBadge", "", ""); state("cableTile", "glanceCable", "", "—");
+      badge("cableBadge", "", ""); state("cableTile", "glanceCable", "", "— dB", "No load yet");
       $("cableMsg").textContent = "No load entered yet.";
     } else if (r.lossOver) {
-      badge("cableBadge", "warn", "⚠ Over target"); state("cableTile", "glanceCable", "warn", "⚠ " + f(r.lossDb, 2) + " dB");
+      badge("cableBadge", "warn", "⚠ Over target");
+      state("cableTile", "glanceCable", "warn", f(r.lossDb, 2) + " dB",
+        "⚠ Over " + f(inp.targetLossDb) + " dB, max run " + f(maxLen, 0) + " " + unit);
       $("cableMsg").textContent = f(r.dropVolts, 2) + " V drop (" + f(r.dropPct, 1) + " %). Use a larger conductor, keep the run under " +
         f(maxLen, 0) + " " + unit + ", or split the load across more lines.";
     } else {
-      badge("cableBadge", "ok", "✓ Within target"); state("cableTile", "glanceCable", "ok", "✓ " + f(r.lossDb, 2) + " dB");
+      badge("cableBadge", "ok", "✓ Within target");
+      state("cableTile", "glanceCable", "ok", f(r.lossDb, 2) + " dB",
+        "✓ Within " + f(inp.targetLossDb) + " dB, good to " + f(maxLen, 0) + " " + unit);
       $("cableMsg").textContent = f(r.dropVolts, 2) + " V drop (" + f(r.dropPct, 1) + " %), leaving " + f(r.loadVolts, 1) +
         " V at the speakers.";
     }
@@ -261,6 +274,12 @@
     row("Loss target", f(inp.targetLossDb) + " dB");
 
     save(groups);
+    fitBar();
+  }
+
+  // Keep the page's bottom padding equal to the pinned bar's height, which grows when its lines wrap.
+  function fitBar() {
+    document.body.style.setProperty("--bar-h", ($("glance").offsetHeight + 16) + "px");
   }
 
   function reset() {
@@ -278,13 +297,10 @@
   $("printBtn").addEventListener("click", function () { window.print(); });
   $("resetBtn").addEventListener("click", reset);
 
-  // Show the bottom strip only while both verdict tiles are off screen.
-  if ("IntersectionObserver" in window) {
-    var seen = {};
-    var watch = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
-      $("glance").classList.toggle("away", !!(seen.ampTile || seen.cableTile));
-    }, { threshold: 0.4 });
-    watch.observe($("ampTile")); watch.observe($("cableTile"));
-  }
+  window.addEventListener("resize", fitBar);
+
+  // The worked figures are folded away on screen but always print in full.
+  var wasOpen = false;
+  window.addEventListener("beforeprint", function () { wasOpen = $("worked").open; $("worked").open = true; });
+  window.addEventListener("afterprint", function () { $("worked").open = wasOpen; });
 })();
