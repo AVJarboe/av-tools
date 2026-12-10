@@ -1,0 +1,47 @@
+# Runs every tool's hand-worked checks on each push and pull request.
+# Once a week it also requests the links in "Which tool for this?".
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 14 * * 1"   # Mondays 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Calculation checks
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Run every test file
+        run: |
+          status=0
+          for f in 70v/calc.test.js compare/compare.test.js compare/xlsx.test.js dante/calc.test.js which/which.test.js; do
+            echo "::group::$f"
+            node "$f" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  links:
+    name: Weekly link check
+    # A flagged link is not always dead: some sites refuse scripts. A red run
+    # here means "open the log and look", not "the site is broken".
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Request every link in which/tools-data.js
+        run: node which/check-links.js
