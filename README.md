@@ -4,7 +4,7 @@ Free, open-source, vendor-neutral calculators and documentation generators for
 AV designers, techs and project engineers. Every formula is published, every
 tool works offline as plain HTML/JS, and fixes are welcome.
 
-Hosted on GitHub Pages as one hub.
+Hosted on GitHub Pages as one hub: **<https://avjarboe.github.io/av-tools/>**
 
 | Path | Tool | Status |
 |---|---|---|
@@ -22,7 +22,8 @@ Each tool keeps its calculations in a `calc.js` file with hand-worked test
 cases beside it. For the 70V/100V calculator, open `70v/selftest.html` in a
 browser, or run `node 70v/calc.test.js` if you have Node.js. The equipment
 list compare keeps its logic in `compare/compare.js`, with
-`compare/selftest.html` and `node compare/compare.test.js` the same way. The
+`compare/selftest.html` and `node compare/compare.test.js` the same way; its
+.xlsx reader, `compare/xlsx.js`, is checked by `node compare/xlsx.test.js`. The
 Dante flow planner does the same with `dante/selftest.html` and
 `node dante/calc.test.js`; its vendor figures and their source links are in
 `dante/data.js`.
@@ -32,6 +33,9 @@ opened and dated but not tested for accuracy. Its whole list is in
 `which/tools-data.js`. `which/selftest.html` or `node which/which.test.js`
 checks the list and the page's rules, and `node which/check-links.js` requests
 every link and prints the ones that need a look.
+
+Every push runs all five test files on GitHub Actions
+(`.github/workflows/test.yml`), and the link check runs there once a week.
 
 ## Disclaimer
 
