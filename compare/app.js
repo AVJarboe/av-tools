@@ -217,6 +217,7 @@
     last = null;
     $("results").hidden = true;
     $("copyMsg").textContent = "";
+    renderReport();
   }
 
   // ----- loading a file -----
@@ -421,6 +422,116 @@
     if (!t.rows.length) {
       tbody.appendChild(el("tr", {}, [el("td", { colspan: String(t.head.length), class: "muted", text: "No differences to list." })]));
     }
+    renderReport();
+  }
+
+  // ----- the printed report -----
+  // Paper gets its own layout, built here from the same result as the screen: a title
+  // block, the two lists, the counts, then one table per location and system. The
+  // on-screen log and table are hidden when printing (see compare.css).
+  function renderReport() {
+    var box = $("report");
+    box.textContent = "";
+    document.body.classList.toggle("has-report", !!last);
+    if (!last) { return; }
+    var r = last.r, nA = last.nA, nB = last.nB, h = headerInfo(), c = r.counts;
+    var project = ELC.clean(h.project), by = ELC.clean(h.preparedBy);
+    var showUnchanged = $("showUnchanged").checked;
+
+    box.appendChild(el("div", { class: "rp-top" }, [
+      el("div", {}, [
+        el("p", { class: "rp-kicker", text: "Equipment list revision log" }),
+        el("p", { class: "rp-title", text: project || nA + " to " + nB })
+      ]),
+      el("div", { class: "rp-when" }, [
+        el("p", {}, [el("span", { text: "Compared on " }), el("strong", { text: h.compared })])
+      ].concat(by ? [el("p", {}, [el("span", { text: "Prepared by " }), el("strong", { text: by })])] : []))
+    ]));
+
+    function listBox(role, name, date, list) {
+      var lines = list.items.length, qty = 0;
+      list.items.forEach(function (it) { qty += it.qty; });
+      return el("div", { class: "rp-list" }, [
+        el("p", { class: "rp-label", text: role }),
+        el("p", { class: "rp-name", text: name }),
+        el("p", { class: "rp-sub", text: (ELC.clean(date) ? "Dated " + ELC.clean(date) + " \u00b7 " : "") +
+          lines + (lines === 1 ? " line" : " lines") + " \u00b7 " + ELC.fmtQty(qty) + " items in total" })
+      ]);
+    }
+    box.appendChild(el("div", { class: "rp-lists" }, [
+      listBox("Older list", nA, h.dateA, sides.A.list),
+      el("div", { class: "rp-arrow", "aria-hidden": "true", text: "\u2192" }),
+      listBox("Newer list", nB, h.dateB, sides.B.list)
+    ]));
+
+    box.appendChild(el("div", { class: "rp-stats" },
+      [[c.added, "Added", "added"], [c.removed, "Removed", "removed"], [c.quantity, "Quantity changed", "quantity"],
+        [c.changed, "Details changed", "changed"], [c.unchanged, "Unchanged", "unchanged"]].map(function (s) {
+        return el("div", { class: "rp-stat rp-" + s[2] }, [el("p", { class: "rp-num", text: String(s[0]) }), el("p", { class: "rp-label", text: s[1] })]);
+      })));
+
+    var renames = ELC.renameLines(r, nA, nB);
+    if (renames.length) {
+      box.appendChild(el("h3", { class: "rp-h", text: "Renamed headings" }));
+      box.appendChild(el("ul", { class: "rp-notes" }, renames.map(function (t) { return el("li", { text: t }); })));
+    }
+
+    box.appendChild(el("h3", { class: "rp-h", text: showUnchanged ? "All items" : "Changes" }));
+    if (!c.changes) { box.appendChild(el("p", { class: "rp-none", text: "No differences found." })); }
+
+    // Columns the lists do not have are left off the paper.
+    var hasMaker = false, hasPart = false;
+    r.groups.forEach(function (g) {
+      g.entries.forEach(function (e) {
+        if (e.item.manufacturer) { hasMaker = true; }
+        if (e.item.part && e.item.idKind !== "part") { hasPart = true; }
+      });
+    });
+    var showTitles = r.hasLocation || r.hasSystem;
+    r.groups.forEach(function (g) {
+      var entries = g.entries.filter(function (e) { return showUnchanged || e.status !== "unchanged"; });
+      if (!entries.length) { return; }
+      var headCells = [el("th", { class: "rp-c-change", text: "Change" })];
+      if (hasMaker) { headCells.push(el("th", { class: "rp-c-maker", text: "Manufacturer" })); }
+      headCells.push(el("th", { text: "Item" }), el("th", { class: "num", text: "Was" }), el("th", { class: "num", text: "Now" }),
+        el("th", { class: "num", text: "+ / \u2212" }), el("th", { class: "rp-c-note", text: "Notes" }));
+      var body = entries.map(function (e) {
+        var it = e.item, id = it.idKind === "model" ? it.model : it.idKind === "part" ? it.part : "";
+        var itemKids = [];
+        if (id) { itemKids.push(el("span", { class: "rp-model", text: id })); }
+        if (it.description) { itemKids.push(el("span", { class: id ? "rp-desc" : "rp-model", text: it.description })); }
+        if (hasPart && it.part && it.idKind !== "part") { itemKids.push(el("span", { class: "rp-desc", text: "Part no. " + it.part })); }
+        var line = ELC.tableRows({ groups: [{ location: g.location, system: g.system, entries: [e] }], hasLocation: false, hasSystem: false },
+          nA, nB, { unchanged: true }).rows[0];
+        var detail = line[8], reason = ELC.clean(reasons[e.id]);
+        var noteKids = [];
+        if (detail) { noteKids.push(el("span", { class: "rp-detail", text: detail })); }
+        if (reason && e.status !== "unchanged") { noteKids.push(el("span", { class: "rp-reason", text: "Reason: " + reason })); }
+        var cells = [el("td", { class: "rp-c-change" }, [el("span", { class: "rp-chip rp-" + e.status, text: line[0] })])];
+        if (hasMaker) { cells.push(el("td", { text: it.manufacturer })); }
+        cells.push(el("td", { class: "rp-item" }, itemKids),
+          el("td", { class: "num", text: e.status === "added" ? "\u2013" : ELC.fmtQty(e.qtyA) }),
+          el("td", { class: "num", text: e.status === "removed" ? "\u2013" : ELC.fmtQty(e.qtyB) }),
+          el("td", { class: "num rp-diff", text: e.diff === 0 ? "" : ELC.fmtDiff(e.diff).replace("-", "\u2212") }),
+          el("td", { class: "rp-c-note" }, noteKids));
+        return el("tr", { class: "rp-row-" + e.status }, cells);
+      });
+      var kids = [];
+      if (showTitles) { kids.push(el("caption", { text: ELC.groupTitle(g, nA, nB) })); }
+      kids.push(el("thead", {}, [el("tr", {}, headCells)]), el("tbody", {}, body));
+      box.appendChild(el("table", { class: "rp-table" }, kids));
+    });
+
+    [["Duplicate lines", ELC.combinedLines(r, nA, nB)],
+      ["Not compared (no model number, part number or description)", ELC.unidentifiedLines(r, nA, nB)]].forEach(function (n) {
+      if (!n[1].length) { return; }
+      box.appendChild(el("h3", { class: "rp-h", text: n[0] }));
+      box.appendChild(el("ul", { class: "rp-notes" }, n[1].map(function (t) { return el("li", { text: t }); })));
+    });
+
+    box.appendChild(el("p", { class: "rp-foot", text: "Items are matched by model number, then part number, then description, inside the same " +
+      "location and system. A replaced item shows as one removed line and one added line." +
+      (showUnchanged ? "" : " " + c.unchanged + (c.unchanged === 1 ? " item" : " items") + " did not change and " + (c.unchanged === 1 ? "is" : "are") + " not listed.") }));
   }
 
   function copyText(text, what) {
