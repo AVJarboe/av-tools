@@ -26,9 +26,22 @@
   var reasons = {};                                   // entry id -> reason text
   var renameSel = { location: {}, system: {} };       // heading in A (lower case) -> { from, to }
 
+  // Today's date on this computer, as 2026-11-22.
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
   function headerInfo() {
     return { project: $("project").value, nameA: $("nameA").value, dateA: $("dateA").value,
-      nameB: $("nameB").value, dateB: $("dateB").value, preparedBy: $("preparedBy").value };
+      nameB: $("nameB").value, dateB: $("dateB").value, compared: today(), preparedBy: $("preparedBy").value };
+  }
+  // A loaded file's name becomes the revision name, unless the user has typed one.
+  // A name this put there earlier is replaced when another file is loaded.
+  function autoName(L, fileName) {
+    var box = $("name" + L), s = sides[L], name = ELC.nameFromFile(fileName);
+    if (!name || (ELC.clean(box.value) !== "" && box.value !== s.autoName)) { return; }
+    box.value = name;
+    s.autoName = name;
   }
   function renameList() {
     var out = [];
@@ -262,6 +275,7 @@
           if (id !== s.loadId) { return; }
           s.book = book;
           s.bookName = file.name;
+          autoName(L, file.name);
           var sel = $("sheet" + L), first = -1;
           book.sheets.forEach(function (sh, i) {
             sel.appendChild(el("option", { value: String(i), text: sh.name + (sh.hidden ? " (hidden sheet)" : "") }));
@@ -279,6 +293,7 @@
       } else {
         putText(L, decode(reader.result));
         fileNote(L, "Loaded " + file.name + ".");
+        autoName(L, file.name);
       }
     };
     reader.onerror = function () { if (id === s.loadId) { fileProblem(L, "The file could not be read."); } };
@@ -380,9 +395,7 @@
     });
 
     renderTable();
-    var d = new Date();
-    var today = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-    $("printTitle").textContent = nA + " compared with " + nB + ". Printed " + today + ".";
+    $("printTitle").textContent = nA + " compared with " + nB + ". Printed " + today() + ".";
     $("copyMsg").textContent = "";
     $("results").hidden = false;
   }

@@ -513,15 +513,25 @@
   function headerLines(header) {
     header = header || {};
     var h = {};
-    ["project", "nameA", "dateA", "nameB", "dateB", "preparedBy"].forEach(function (k) { h[k] = clean(header[k]); });
+    ["project", "nameA", "dateA", "nameB", "dateB", "compared", "preparedBy"].forEach(function (k) { h[k] = clean(header[k]); });
     var out = [];
     if (h.project) { out.push("Project: " + h.project); }
     if (h.nameA || h.dateA || h.nameB || h.dateB) {
       out.push("Older list: " + (h.nameA || "Revision A") + (h.dateA ? ", " + h.dateA : ""));
       out.push("Newer list: " + (h.nameB || "Revision B") + (h.dateB ? ", " + h.dateB : ""));
     }
+    if (h.compared) { out.push("Compared on: " + h.compared); }
     if (h.preparedBy) { out.push("Prepared by: " + h.preparedBy); }
     return out;
+  }
+
+  // A revision name taken from the name of a loaded file: the folder and the
+  // ending (.xlsx, .csv) come off, underscores become spaces, and it is cut to
+  // the 60 characters the name box holds.
+  function nameFromFile(fileName) {
+    var s = String(fileName === null || fileName === undefined ? "" : fileName);
+    s = s.replace(/^.*[\\\/]/, "").replace(/\.[A-Za-z0-9]{1,5}$/, "").replace(/_+/g, " ");
+    return clean(s).slice(0, 60).trim();
   }
 
   // The whole log as plain text, for copying.
@@ -597,7 +607,7 @@
     clean: clean, norm: norm, filledCount: filledCount,
     parseTable: parseTable, findHeaderRow: findHeaderRow, guessColumns: guessColumns,
     parseQty: parseQty, readList: readList, mergeOrder: mergeOrder, compare: compare,
-    headingDiff: headingDiff, renameLines: renameLines, headerLines: headerLines,
+    headingDiff: headingDiff, renameLines: renameLines, headerLines: headerLines, nameFromFile: nameFromFile,
     fmtQty: fmtQty, fmtDiff: fmtDiff, itemLabel: itemLabel, entryLine: entryLine,
     summaryLine: summaryLine, countsLine: countsLine, groupTitle: groupTitle,
     combinedLines: combinedLines, unidentifiedLines: unidentifiedLines,

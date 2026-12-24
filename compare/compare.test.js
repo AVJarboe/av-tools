@@ -278,6 +278,15 @@
     nameB: "", dateB: "2026-11-20", preparedBy: "M. Example" }),
     ["Project: Example HQ", "Older list: Rev 2, 2026-11-01", "Newer list: Revision B, 2026-11-20", "Prepared by: M. Example"]);
   same("26 header, nothing typed", ELC.headerLines({ project: " ", nameA: "" }), []);
+  same("26 header, compared-on date sits after the two lists", ELC.headerLines({ nameA: "Rev 2", compared: "2026-11-22", preparedBy: "M. Example" }),
+    ["Older list: Rev 2", "Newer list: Revision B", "Compared on: 2026-11-22", "Prepared by: M. Example"]);
+  same("26 header, compared-on date alone", ELC.headerLines({ compared: "2026-11-22" }), ["Compared on: 2026-11-22"]);
+  same("26 name from a file name", ELC.nameFromFile("Example_HQ_Rev_3.xlsx"), "Example HQ Rev 3");
+  same("26 name from a file name keeps hyphens and inner dots", ELC.nameFromFile("list-rev-B v1.2.csv"), "list-rev-B v1.2");
+  same("26 name from a file name drops a folder", ELC.nameFromFile("lists\\old/rev A.txt"), "rev A");
+  same("26 name from a file name with no ending", ELC.nameFromFile("Rev 4"), "Rev 4");
+  same("26 name from a file name is cut to 60 characters", ELC.nameFromFile(new Array(71).join("x") + ".csv").length, 60);
+  same("26 name from nothing", ELC.nameFromFile(""), "");
   same("26 header, project only", ELC.headerLines({ project: "Example HQ" }), ["Project: Example HQ"]);
   same("26 header sits above the log", ELC.logText(r20, "Rev 2", "Rev 3", { header: { project: "Example HQ", nameA: "Rev 2", nameB: "Rev 3" } }),
     "Project: Example HQ\nOlder list: Rev 2\nNewer list: Rev 3\n\nRev 2 to Rev 3: 0 changes, 3 items unchanged\nNo differences found.");
